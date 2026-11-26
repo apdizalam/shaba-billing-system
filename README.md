@@ -1,171 +1,221 @@
+<div align="center">
+
 # Shaba Billing System
 
-Shaba Billing System is a water-utility management platform for administering customers, meter readings, bills, and payments. This monorepo brings together the customer mobile app, the Express API, and the web administration dashboard while preserving each project's Git history.
+**Water billing for a local water utility: customers, meter readings, bills and payments in one place.**
 
-## Repository layout
+![Expo](https://img.shields.io/badge/React_Native-Expo-000020?style=flat-square&logo=expo&logoColor=white)
+![Vite](https://img.shields.io/badge/React-Vite-646CFF?style=flat-square&logo=vite&logoColor=white)
+![Node.js](https://img.shields.io/badge/Node.js-Express-339933?style=flat-square&logo=nodedotjs&logoColor=white)
+![MongoDB](https://img.shields.io/badge/MongoDB-Mongoose-47A248?style=flat-square&logo=mongodb&logoColor=white)
+![Tailwind CSS](https://img.shields.io/badge/Tailwind_CSS-38B2AC?style=flat-square&logo=tailwindcss&logoColor=white)
 
-| Directory | Project | Description |
-| --- | --- | --- |
-| [`frontend/`](./frontend/) | Customer mobile app | Expo and React Native app for customer sign-in, bills, payments, payment history, and profile features. |
-| [`backend/`](./backend/) | API server | Node.js and Express API backed by MongoDB. |
-| [`admin-dashboard/`](./admin-dashboard/) | Web administration | React and Vite dashboard for managing customers, meters, billing, reports, and manager accounts. |
+</div>
 
-Each project has its own `package.json` and dependencies. Install dependencies and run scripts from that project's directory.
+---
+
+## Contents
+
+1. [Overview](#overview)
+2. [Screenshots](#screenshots)
+3. [Features](#features)
+4. [Architecture](#architecture)
+5. [Tech stack](#tech-stack)
+6. [Repository layout](#repository-layout)
+7. [Getting started](#getting-started)
+8. [Environment variables](#environment-variables)
+9. [Scripts and tests](#scripts-and-tests)
+10. [Deployment](#deployment)
+11. [Security](#security)
+12. [Status and limitations](#status-and-limitations)
+13. [Repository history](#repository-history)
+14. [Author](#author)
+
+## Overview
+
+Shaba Billing System replaces paper bills and spreadsheets for a water utility. Staff record meter readings and create bills in a web dashboard; customers see their balance, bills and payment history in a mobile app.
+
+This monorepo contains three projects:
+
+- a **customer mobile app** (Expo / React Native),
+- an **administration dashboard** (React / Vite) for administrators and managers, and
+- the **REST API** (Node.js / Express / MongoDB) used by both apps.
 
 ## Screenshots
 
-### Customer mobile app
+> Captured from the running apps with test data.
 
-| Home | Unpaid bills |
-| --- | --- |
-| ![Customer home screen](./docs/screenshots/customer-home.jpeg) | ![Customer unpaid bills screen](./docs/screenshots/customer-bills.jpeg) |
+<table>
+  <tr>
+    <td align="center" width="22%">
+      <img src="docs/screenshots/customer-home.jpeg" alt="Customer home screen with balance due and shortcuts" width="190" /><br />
+      <sub><b>Customer home:</b> balance due, supply number, next bill date and shortcuts to bills, payment history and profile.</sub>
+    </td>
+    <td align="center" width="22%">
+      <img src="docs/screenshots/customer-bills.jpeg" alt="Customer unpaid bills screen" width="190" /><br />
+      <sub><b>My unpaid bills:</b> total due, meter readings, units used and due date for each bill.</sub>
+    </td>
+    <td align="center" width="28%">
+      <img src="docs/screenshots/admin-dashboard.png" alt="Administration dashboard with totals, quick actions and recent bills" /><br />
+      <sub><b>Admin dashboard:</b> customers, paid and overdue bills, revenue collected, quick actions and recent bills.</sub>
+    </td>
+    <td align="center" width="28%">
+      <img src="docs/screenshots/admin-reports.png" alt="Administration reports with revenue, consumption and collection rate" /><br />
+      <sub><b>Reports:</b> revenue, water consumption (m³), bill status and collection rate, with CSV export and print.</sub>
+    </td>
+  </tr>
+</table>
 
-### Administration dashboard
+## Features
 
-| Dashboard | Reports |
-| --- | --- |
-| ![Administration dashboard](./docs/screenshots/admin-dashboard.png) | ![Administration reports](./docs/screenshots/admin-reports.png) |
+**Customer mobile app** (`frontend/`)
+
+- Sign in with the username and password created by the utility.
+- Home screen with the balance due, supply (meter) number and next bill date.
+- Unpaid bills with meter readings and due dates, and payment history.
+- Profile: update contact details, photo and password.
+
+**Administration dashboard** (`admin-dashboard/`)
+
+- Dashboard with total customers, paid and overdue bills, revenue and recent bills.
+- Customers: create, edit, delete and export to CSV.
+- Meters: record readings (units are calculated from the previous reading) and export them to CSV.
+- Billing: create bills with sequential invoice numbers, edit, delete and filter them by status.
+- Reports: revenue, consumption, bill status and collection rate; export to CSV or print.
+- Manager accounts (administrators only).
+- Parts of the interface are in Somali.
+
+**API** (`backend/`)
+
+- REST API under `/api` for authentication, customers, managers, meters, bills, payments, dashboard statistics and recent transactions.
+- Three roles: administrator, manager (staff) and customer.
 
 ## Architecture
 
 ```mermaid
 flowchart LR
-    Customer["Water customer"]
-    Staff["Administrator or manager"]
-
-    subgraph Mobile["Customer mobile application · frontend/"]
-        Expo["Expo / React Native"]
-        MobileAuth["Auth context and AsyncStorage"]
-        MobileAPI["Axios API client"]
-        Expo --> MobileAuth
-        Expo --> MobileAPI
-        MobileAuth --> MobileAPI
-    end
-
-    subgraph Web["Administration dashboard · admin-dashboard/"]
-        React["React / Vite"]
-        Routes["Dashboard routes and protected UI"]
-        BrowserAuth["Browser token storage"]
-        WebAPI["Axios API services"]
-        React --> Routes
-        Routes --> WebAPI
-        BrowserAuth --> WebAPI
-    end
-
-    subgraph Server["Backend · backend/"]
-        API["Express REST API<br/>/api"]
-        Handlers["Authentication and<br/>water billing operations"]
-        API --> Handlers
-    end
-
-    Database[("MongoDB<br/>customers · managers · meters · bills · payments")]
-
-    Customer --> Expo
-    Staff --> React
-    MobileAPI -->|"HTTP / JSON"| API
-    WebAPI -->|"HTTP / JSON"| API
-    Handlers --> Database
+    Customer["Water customer"] --> Mobile["Customer mobile app<br/>Expo / React Native"]
+    Staff["Administrator or manager"] --> Web["Admin dashboard<br/>React / Vite"]
+    Mobile -->|"HTTPS + JWT"| API["Express REST API<br/>backend/src/server.js"]
+    Web -->|"HTTPS + JWT"| API
+    API --> DB[("MongoDB<br/>customers · managers · meters · bills · payments")]
 ```
 
-### Request and data flow
+1. A customer signs in through the mobile app, or a staff member through the dashboard.
+2. The API checks the password (bcrypt) and returns a signed JWT that carries the user's role.
+3. Each app sends the token with every request. The API checks the role and, for customers, returns only their own data.
+4. The API reads and writes MongoDB and answers with JSON.
 
-1. A customer signs in through the mobile app, or an administrator or manager signs in through the dashboard.
-2. The app receives an authentication token from the API. The mobile app stores it with AsyncStorage; the browser dashboard stores it in `localStorage`. API clients attach the token to requests where supported.
-3. The client calls the Express API under `/api` to read or update account, customer, meter, bill, or payment data.
-4. The API processes the request and reads or writes records in MongoDB, then returns JSON to the client.
+## Tech stack
 
-The running API is started from `backend/src/server.js` and exposes routes for authentication, managers, customers, meters, bills and billing, payments, dashboard statistics, and transactions. `backend/src/app.js` also contains a modular Express app configuration.
+| Part             | Technologies                                                           |
+| ---------------- | ---------------------------------------------------------------------- |
+| Mobile app       | React Native, Expo, React Navigation, AsyncStorage, Axios, NativeWind  |
+| Admin dashboard  | React, Vite, React Router, Tailwind CSS, Axios, lucide-react           |
+| API              | Node.js, Express, Mongoose, bcrypt, JSON Web Tokens                    |
+| Database         | MongoDB (local or MongoDB Atlas)                                       |
+| Tests            | `node:test`, supertest and mongodb-memory-server (API)                 |
+| Deployment files | Render (`backend/render.yaml`), Vercel (`admin-dashboard/vercel.json`) |
 
-## Technology
+## Repository layout
 
-- **Mobile:** React Native, Expo, React Navigation, AsyncStorage, and Axios
-- **Web:** React, Vite, React Router, and Axios
-- **API:** Node.js and Express
-- **Database:** MongoDB with Mongoose
-- **Deployment configuration:** Render for the API and Vercel rewrites for the dashboard
-
-## Local development
-
-### Prerequisites
-
-- Node.js 20.19 or newer
-- npm
-- MongoDB, local or hosted
-- Expo Go or an Android/iOS development environment for mobile testing
-
-### 1. Configure the API
-
-Create `backend/.env` (do not commit it):
-
-```dotenv
-MONGO_URI=mongodb://127.0.0.1:27017/shaba_water_system
-PORT=5000
-ADMIN_USERNAME=your-admin-username
-ADMIN_PASSWORD=use-a-unique-password
+```text
+shaba-billing-system/
+├── frontend/            # customer mobile app (Expo / React Native)
+├── admin-dashboard/     # administration dashboard (React / Vite)
+├── backend/
+│   ├── src/server.js    # the API that runs (npm start)
+│   ├── src/security.js  # JWT sessions, role checks, password hashing
+│   ├── scripts/         # create-admin, migrate-passwords
+│   └── test/            # API tests
+└── docs/screenshots/    # images used in this README
 ```
 
-`MONGO_URI` is used by the API and admin-creation script. `PORT` is optional and defaults to `5000`. `ADMIN_USERNAME` and `ADMIN_PASSWORD` are needed when creating the initial administrator account.
+Each project has its own `package.json`. Install and run each one from its own folder.
 
-Install dependencies and start the API:
+## Getting started
+
+**Requirements:** Node.js 20.19 or newer, npm, MongoDB (local or Atlas), and Expo Go or an emulator for the mobile app.
+
+**1. API**
 
 ```bash
 cd backend
 npm install
-npm start
+cp .env.example .env        # fill in MONGO_URI, JWT_SECRET, ADMIN_USERNAME, ADMIN_PASSWORD
+npm run create-admin        # creates the first administrator from .env
+npm run dev                 # http://localhost:5000
 ```
 
-For development with automatic restarts, run `npm run dev` instead. To create the initial administrator account, run `npm run create-admin` after setting the admin credentials in `backend/.env`.
-
-### 2. Run the web dashboard
-
-In a second terminal:
+**2. Admin dashboard**
 
 ```bash
 cd admin-dashboard
 npm install
-npm run dev
+echo "VITE_API_BASE=/api" > .env.local   # use the local API through the Vite proxy
+npm run dev                              # http://localhost:5173
 ```
 
-Vite serves the dashboard at `http://localhost:5173`. The dashboard API client defaults to the deployed API, so set `VITE_API_BASE` in `admin-dashboard/.env.local` to use your local API through the Vite development proxy:
-
-```dotenv
-VITE_API_BASE=/api
-```
-
-The Vite proxy forwards `/api` requests to `http://localhost:5000`. Alternatively, set `VITE_API_BASE` to an absolute API URL, such as `http://localhost:5000/api` or `https://your-api-host.example.com/api`.
-
-Build and lint the dashboard with `npm run build` and `npm run lint`, respectively.
-
-### 3. Run the customer mobile app
-
-In another terminal:
+**3. Customer mobile app**
 
 ```bash
 cd frontend
 npm install
-npm start
+EXPO_PUBLIC_API_BASE=http://<your computer's LAN IP>:5000/api npm start
 ```
 
-The mobile API base URL is currently set in `frontend/src/services/api.js`. Configure it for the device running the app before testing:
+On the Android emulator use `http://10.0.2.2:5000/api`. A phone must be on the same network as the computer.
 
-- Android emulator: use `http://10.0.2.2:5000/api`.
-- iOS simulator: use `http://localhost:5000/api`.
-- Physical device: use the computer's LAN IP address, with the phone and computer on the same network.
+## Environment variables
 
-The API must be reachable from the device. A device cannot normally reach a server using the computer's `localhost` address.
+`backend/.env` is git-ignored. Copy [`backend/.env.example`](backend/.env.example) and fill in your own values.
+
+| Variable                           | Purpose                                                                                     |
+| ---------------------------------- | ------------------------------------------------------------------------------------------- |
+| `MONGO_URI`                        | MongoDB connection string                                                                   |
+| `PORT`                             | API port (default `5000`)                                                                   |
+| `JWT_SECRET`                       | **Required.** Random secret of at least 32 characters; the API will not start without it    |
+| `CORS_ORIGINS`                     | Optional comma-separated list of allowed browser origins                                    |
+| `ADMIN_USERNAME`, `ADMIN_PASSWORD` | Used by `npm run create-admin` to create the first administrator                            |
+| `VITE_API_BASE` (dashboard)        | API base URL for the dashboard                                                              |
+| `EXPO_PUBLIC_API_BASE` (mobile)    | API base URL for the mobile app                                                             |
+
+## Scripts and tests
+
+| Folder            | Command                                           | What it does                                                        |
+| ----------------- | ------------------------------------------------- | ------------------------------------------------------------------- |
+| `backend`         | `npm run dev` / `npm start`                       | Start the API, with or without auto-reload                          |
+| `backend`         | `npm run create-admin`                            | Create the first administrator from `.env`                          |
+| `backend`         | `npm run migrate:passwords`                       | One-off: hash old plaintext passwords and remove plaintext copies   |
+| `backend`         | `npm test`                                        | API tests against an in-memory MongoDB                              |
+| `admin-dashboard` | `npm run dev` / `npm run build` / `npm run lint`  | Dev server, production build, lint                                  |
+| `frontend`        | `npm start`                                       | Expo dev server for the mobile app                                  |
 
 ## Deployment
 
-- **API:** `backend/render.yaml` configures a Render web service with `backend/` as its root directory. Configure `MONGO_URI`, `ADMIN_USERNAME`, and `ADMIN_PASSWORD` as protected deployment environment variables.
-- **Dashboard:** Set the deployment root directory to `admin-dashboard/`. `admin-dashboard/vercel.json` forwards `/api` requests to the configured backend host. Set `VITE_API_BASE` when building if the API should differ from the current configured default.
-- **Mobile app:** Use Expo's platform-specific workflows (`npm run android`, `npm run ios`, or `npm run web`) and configure the API base URL for each target environment.
+- **API:** `backend/render.yaml` defines a Render web service with `backend/` as its root. Set `MONGO_URI`, `JWT_SECRET`, `ADMIN_USERNAME`, `ADMIN_PASSWORD` (and optionally `CORS_ORIGINS`) as secret environment variables. The pre-deploy step runs `npm run create-admin`.
+- **Dashboard:** deploy `admin-dashboard/` to Vercel; `admin-dashboard/vercel.json` forwards `/api` to the API host.
+- **Mobile app:** build with Expo. A manual GitHub Actions workflow builds an Android APK.
 
 ## Security
 
-- Never commit `.env` files, API keys, passwords, database connection strings, or other credentials. Use local environment files or your deployment provider's secret settings.
-- If a credential has ever been committed or otherwise exposed, rotate or revoke it. Removing a secret from a later commit does not invalidate it.
-- Review authentication, API authorization, CORS, and payment handling before exposing a deployment to production traffic.
+- Passwords are stored only as bcrypt hashes and are never returned by the API.
+- Sessions use signed JWTs (12 hours) with role checks on every data route; customers can only read and change their own records.
+- There are no built-in accounts: the first administrator is created from your own `.env` values.
+- Repeated failed sign-ins from one IP are blocked for 15 minutes.
+- `.env` files are git-ignored; never commit credentials. If a credential is ever exposed, rotate it: deleting it in a later commit does not make it safe.
+
+## Status and limitations
+
+- **Online payments are not connected.** The payment endpoint records a payment and marks the bill paid, but no payment provider confirms it yet, so payments are manual records.
+- Sessions are kept in the browser's `localStorage` (dashboard) and AsyncStorage (mobile app).
+- `backend/src/app.js` and its controllers are an older, unused version of the API; `backend/src/server.js` is the one that runs.
+- Automated tests cover authentication, access control and password storage in the API; the dashboard and the mobile app have no automated tests yet.
 
 ## Repository history
 
-The original project histories are included in this repository under their respective directories. Because the commits were rewritten to place each project's files in a subdirectory, commit hashes differ from those in the source repositories; commit messages, authors, and dates are retained.
+The original project histories are kept in this repository under their directories. The commits were rewritten to move each project into a subdirectory, so commit hashes differ from the source repositories; messages, authors and dates are unchanged.
+
+## Author
+
+**Abdisalam Mohamed** · [GitHub](https://github.com/apdizalam)
