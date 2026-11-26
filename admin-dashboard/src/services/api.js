@@ -23,6 +23,29 @@ api.interceptors.request.use((config) => {
   return config;
 });
 
+// Many pages call axios directly with API_BASE, so attach the session token to every
+// request aimed at the API, and send the user back to sign-in when it has expired.
+axios.interceptors.request.use((config) => {
+  const token = typeof window !== 'undefined' ? localStorage.getItem('token') : null;
+  if (token && typeof config.url === 'string' && config.url.startsWith(API_BASE)) {
+    config.headers = config.headers || {};
+    config.headers.Authorization = `Bearer ${token}`;
+  }
+  return config;
+});
+
+const handleExpiredSession = (error) => {
+  const status = error?.response?.status;
+  const url = error?.config?.url || '';
+  if (status === 401 && !url.includes('/auth/login') && typeof window !== 'undefined') {
+    localStorage.removeItem('token');
+    if (window.location.pathname !== '/login') window.location.assign('/login');
+  }
+  return Promise.reject(error);
+};
+axios.interceptors.response.use((response) => response, handleExpiredSession);
+api.interceptors.response.use((response) => response, handleExpiredSession);
+
 export const setAuthToken = (token) => {
   if (token) {
     localStorage.setItem('token', token);

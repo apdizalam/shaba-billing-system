@@ -13,7 +13,9 @@ export const login = async (req, res) => {
     }
 
     // Case-insensitive username lookup
-    const user = await Manager.findOne({ username: new RegExp(`^${username}$`, 'i') });
+    // Escape the username so it is matched literally (no regex injection).
+    const safeUsername = String(username).replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+    const user = await Manager.findOne({ username: new RegExp(`^${safeUsername}$`, 'i') });
 
     if (!user) return res.status(401).json({ message: 'Invalid credentials.' });
 
@@ -27,15 +29,15 @@ export const login = async (req, res) => {
       isMatch = false;
     }
 
-    // Fallback: direct plain-text comparison (for managers registered via the dashboard)
-    if (!isMatch) {
-      isMatch = (password === user.password);
-    }
 
     if (!isMatch) return res.status(401).json({ message: 'Invalid credentials.' });
 
-    const secret = process.env.JWT_SECRET || 'dev_jwt_secret';
-    const token = jwt.sign({ id: user._id, role: user.role }, secret, { expiresIn: '30d' });
+    const secret = process.env.JWT_SECRET;
+    if (!secret || secret.length < 32) {
+      console.error('JWT_SECRET must be set to at least 32 characters.');
+      return res.status(503).json({ message: 'Authentication is not configured.' });
+    }
+    const token = jwt.sign({ id: user._id, role: user.role }, secret, { expiresIn: '12h' });
 
     res.json({
       token,

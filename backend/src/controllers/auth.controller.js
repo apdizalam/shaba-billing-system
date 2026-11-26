@@ -24,11 +24,14 @@ const registerUser = async (req, res) => {
         // Map incoming phoneNumber to the `phone` schema field if provided
         // For self-registered customers, leave supplyNo/meterNumber empty and mark as pending
         const formattedUsername = username.startsWith('@') ? username : `@${username.toLowerCase()}`;
-        const actualPassword = password && password.trim() !== '' ? password : `shaba${(phoneNumber || phone || '').slice(-4)}`;
+        // No default password: every account must choose its own (hashed by the User model).
+        if (!password || password.trim().length < 8) {
+            return res.status(400).json({ message: 'Password must be at least 8 characters' });
+        }
+        const actualPassword = password;
         const userPayload = {
             username: formattedUsername,
             password: actualPassword,
-            visiblePassword: actualPassword,
             role,
             fullName,
             address,

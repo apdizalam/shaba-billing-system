@@ -43,12 +43,6 @@ const createCustomer = async (req, res) => {
             group
         });
 
-        // also store visible password for admin reference (only if provided)
-        if (password) {
-            user.visiblePassword = password;
-            await user.save();
-        }
-
         const userObj = user.toObject();
         delete userObj.password;
         res.status(201).json(userObj);
@@ -63,11 +57,12 @@ const createCustomer = async (req, res) => {
 const updateCustomer = async (req, res) => {
     try {
         const updates = { ...req.body };
-        // if password is being updated, keep a visible copy for admin reference
-        if (updates.password) updates.visiblePassword = updates.password;
+        delete updates.visiblePassword;
+        // findByIdAndUpdate skips the User model's hashing hook, so hash here.
+        if (updates.password) updates.password = await require('bcrypt').hash(String(updates.password), 12);
         const customer = await User.findByIdAndUpdate(req.params.id, updates, {
             new: true,
-        });
+        }).select('-password');
         if (!customer || customer.role !== 'customer') {
             return res.status(404).json({ message: 'Customer not found' });
         }

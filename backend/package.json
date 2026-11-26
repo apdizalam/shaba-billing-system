@@ -7,7 +7,8 @@
     "start": "node src/server.js",
     "dev": "nodemon src/server.js",
     "create-admin": "node scripts/create-admin.js",
-    "test": "echo \"Error: no test specified\" && exit 1"
+    "test": "node --test test/",
+    "migrate:passwords": "node scripts/migrate-passwords.js"
   },
   "dependencies": {
     "axios": "^1.6.0",
@@ -22,6 +23,8 @@
     "multer": "^2.1.1"
   },
   "devDependencies": {
-    "nodemon": "^3.0.1"
+    "mongodb-memory-server": "^10.4.3",
+    "nodemon": "^3.0.1",
+    "supertest": "^7.3.2"
   }
 }

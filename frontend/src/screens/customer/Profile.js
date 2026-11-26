@@ -17,7 +17,6 @@ import { AuthContext } from '../../context/AuthContext';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import api from '../../services/api';
 import { Ionicons } from '@expo/vector-icons';
-import axios from 'axios';
 
 const ProfileScreen = ({ route, navigation }) => {
   const authContext = useContext(AuthContext) || {};
@@ -158,12 +157,8 @@ const ProfileScreen = ({ route, navigation }) => {
     setSaving(true);
     try {
       const payload = { fullName, email, username, oldPassword, newPassword, avatar: avatarUri, address, phone: phoneNumber };
-      const response = await axios.put('http://192.168.8.52:5000/api/customer/profile/update', payload, {
-        headers: {
-          'Content-Type': 'application/json',
-          'Authorization': `Bearer shaba-${userInfo?._id || ''}`
-        }
-      });
+      // Uses the shared API client: configured base URL and the signed-in session token.
+      const response = await api.put('/customer/profile/update', payload);
       
       if (response.data.success) {
         const updatedUser = response.data.user;

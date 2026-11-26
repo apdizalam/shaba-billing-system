@@ -47,7 +47,6 @@ const createManager = async (req, res) => {
             email,
             phone: phoneValue,
             password,
-            visiblePassword: password,
             role: 'manager',
             registrationStatus: 'Active',
             isActive: true,
@@ -74,7 +73,6 @@ const updateManager = async (req, res) => {
         if (username) manager.username = formatUsername(username);
         if (password && password.trim()) {
             manager.password = password;
-            manager.visiblePassword = password;
         }
 
         await manager.save();

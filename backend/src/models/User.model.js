@@ -73,12 +73,6 @@ const userSchema = new mongoose.Schema({
         type: Date,
         default: Date.now
     }
-    ,
-    // store an admin-visible copy of the password for registration verification
-    visiblePassword: {
-        type: String,
-        required: false
-    }
 });
 
 // Hash password before saving

@@ -7,7 +7,7 @@ const bcrypt = require('bcrypt');
 const getManagers = async (req, res) => {
     try {
         // Return only the fields required by the frontend
-        const managers = await User.find({ role: 'manager' }).select('fullName username email phone visiblePassword _id');
+        const managers = await User.find({ role: 'manager' }).select('fullName username email phone _id');
         res.json(managers);
     } catch (error) {
         console.error('Get Managers Error:', error);
