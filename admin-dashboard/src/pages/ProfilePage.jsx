@@ -17,8 +17,8 @@ export default function ProfilePage() {
       // If manager session exists without custom values, set standard sample display fallbacks
       const isManager = stored.role === 'manager' || stored.username !== 'admin';
       
-      setDisplayName(stored.name || stored.fullName || (isManager ? "Shaba Manager" : "abdisalam mohamed"));
-      setEmail(stored.email || (isManager ? "manager@shaaba.com" : "abdisalam@gmail.com"));
+      setDisplayName(stored.name || stored.fullName || (isManager ? "Shaba Manager" : "Administrator"));
+      setEmail(stored.email || "");
       if (stored.avatar) setAvatar(stored.avatar);
     } catch (err) {
       console.error(err);
